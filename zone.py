@@ -24,6 +24,15 @@ X_COORDINATE = 12
 Y_COORDINATE = 13
 Z_COORDINATE = 14
 
+ROTATION_MATRIX_0_0 = 0
+ROTATION_MATRIX_0_1 = 4
+ROTATION_MATRIX_0_2 = 8
+ROTATION_MATRIX_1_0 = 1
+ROTATION_MATRIX_1_1 = 5
+ROTATION_MATRIX_1_2 = 9
+ROTATION_MATRIX_2_0 = 2
+ROTATION_MATRIX_2_1 = 6
+ROTATION_MATRIX_2_2 = 10
 
 class GhostFrame:
     """Object containing information about the car at a moment during the lap in the .ghost file.
@@ -34,6 +43,12 @@ class GhostFrame:
         | M_04 , M_05 , M_06 , 0 |
         | M_08 , M_09 , M_10 , 0 |
         | Pos_X, Pos_Y, Pos_Z, 1 |
+
+    It contains a rotation matrix with the following elements:
+    ::
+        | M_00, M_04, M_08 |
+        | M_01, M_05, M_09 |
+        | M_02, M_06, M_10 |
 
     Positions are in the same coordinate system as the 3D vector returned by ``ac.getCarState(...,acsys.CS.WorldPosition)``.
 
@@ -81,10 +96,8 @@ class GhostFrame:
 
     @property
     def direction(self):
-        """The returned vector is approximate and is not a unit vector.
-        :return: The 3D vector representing where the car is going.
-        """
-        return minus_component_wise(self.front_left_wheel_position, self.rear_left_wheel_position)
+        """:return: The 3D unit vector representing where the car is going."""
+        return [self.car_center_transform_matrix[ROTATION_MATRIX_0_2], self.car_center_transform_matrix[ROTATION_MATRIX_1_2], self.car_center_transform_matrix[ROTATION_MATRIX_2_2]]
 
 
 class GhostFrameFinder:

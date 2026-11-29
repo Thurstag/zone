@@ -71,23 +71,23 @@ The byte order is little-endian and the file has the following layout:
 |   `64`   | `Matrix`  |❌   | Car's rear left wheel suspension/steer matrix  |
 |   `64`   | `Matrix`  |❌   | Car's rear right wheel suspension/steer matrix  |
 
-`Matrix` is 4x4 "world transform matrix" and has the following layout:
+`Matrix` is 4x4 `Direct3D` world transform matrix and has the following layout:
 
 | Size (in bytes) | Type | Verified | Description |
 |:-:|:-:|:-:|---|
-| `4`  | `float`  |❌   | Rotation matrix's element at row 0 and column 0   |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 0 and column 1  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 0 and column 2  |
-| `4`  | `0`  |❌   | Constant  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 1 and column 0  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 1 and column 1  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 1 and column 2  |
-| `4`  | `0`  |❌   | Constant  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 2 and column 0  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 2 and column 1  |
-| `4`  | `float`  |❌   | Rotation matrix's element at row 2 and column 2  |
-| `4`  | `0`  |❌   | Constant  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 0 and column 0   |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 1 and column 0  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 2 and column 0  |
+| `4`  | `float`  |✅   | Always `0`  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 0 and column 1  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 1 and column 1  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 2 and column 1  |
+| `4`  | `float`  |✅   | Always `0`  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 0 and column 2  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 1 and column 2  |
+| `4`  | `float`  |✅   | Rotation matrix's element at row 2 and column 2  |
+| `4`  | `float`  |✅   | Always `0`  |
 | `4`  | `float`  |✅   | Position on the X axis in the Assetto Corsa world coordinate system  |
 | `4`  | `float`  |✅   | Position on the Y axis in the Assetto Corsa world coordinate system  |
 | `4`  | `float`  |✅   | Position on the Z axis in the Assetto Corsa world coordinate system  |
-| `4`  | `1`   |❌   | Constant   |
+| `4`  |  `float`   |✅   | Always `1`   |
