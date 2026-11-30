@@ -66,10 +66,10 @@ The byte order is little-endian and the file has the following layout:
 |   `64`   | `Matrix`  |✅   | Car's front right wheel matrix  |
 |   `64`   | `Matrix`  |✅   | Car's rear left wheel matrix  |
 |   `64`   | `Matrix`  |✅   | Car's rear right wheel matrix  |
-|   `64`   | `Matrix`  |❌   | Car's front left wheel suspension/steer matrix  |
-|   `64`   | `Matrix`  |❌   | Car's front right wheel suspension/steer matrix  |
-|   `64`   | `Matrix`  |❌   | Car's rear left wheel suspension/steer matrix  |
-|   `64`   | `Matrix`  |❌   | Car's rear right wheel suspension/steer matrix  |
+|   `64`   | `Matrix`  |✅   | Car's front left wheel suspension matrix  |
+|   `64`   | `Matrix`  |✅   | Car's front right wheel suspension matrix  |
+|   `64`   | `Matrix`  |✅   | Car's rear left wheel suspension matrix  |
+|   `64`   | `Matrix`  |✅   | Car's rear right wheel suspension matrix  |
 
 `Matrix` is 4x4 `Direct3D` world transform matrix and has the following layout:
 
