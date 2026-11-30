@@ -34,6 +34,13 @@ ROTATION_MATRIX_2_0 = 2
 ROTATION_MATRIX_2_1 = 6
 ROTATION_MATRIX_2_2 = 10
 
+
+def up_vector_of(transform_matrix):
+    return [transform_matrix[ROTATION_MATRIX_0_1], transform_matrix[ROTATION_MATRIX_1_1], transform_matrix[ROTATION_MATRIX_2_1]]
+
+def look_vector_of(transform_matrix):
+    return [transform_matrix[ROTATION_MATRIX_0_2], transform_matrix[ROTATION_MATRIX_1_2], transform_matrix[ROTATION_MATRIX_2_2]]
+
 class GhostFrame:
     """Object containing information about the car at a moment during the lap in the .ghost file.
 
@@ -59,15 +66,28 @@ class GhostFrame:
     - ``front_right_wheel_transform_matrix``: Matrix containing information about the front right wheel.
     - ``rear_left_wheel_transform_matrix``: Matrix containing information about the rear left wheel.
     - ``rear_right_wheel_transform_matrix``: Matrix containing information about the rear right wheel.
+    - ``front_left_suspension_transform_matrix`` Matrix containing information about the front left suspension
+    - ``front_right_suspension_transform_matrix`` Matrix containing information about the front right suspension
+    - ``rear_left_suspension_transform_matrix`` Matrix containing information about the rear left suspension
+    - ``rear_right_suspension_transform_matrix`` Matrix containing information about the rear right suspension
     """
 
-    def __init__(self, car_center_transform_matrix, front_left_wheel_transform_matrix, front_right_wheel_transform_matrix, rear_left_wheel_transform_matrix, rear_right_wheel_transform_matrix):
+    def __init__(self, car_center_transform_matrix,
+                 front_left_wheel_transform_matrix, front_right_wheel_transform_matrix,
+                 rear_left_wheel_transform_matrix, rear_right_wheel_transform_matrix,
+                 front_left_suspension_transform_matrix, front_right_suspension_transform_matrix,
+                 rear_left_suspension_transform_matrix, rear_right_suspension_transform_matrix):
         self.car_center_transform_matrix = car_center_transform_matrix
 
         self.front_left_wheel_transform_matrix = front_left_wheel_transform_matrix
         self.front_right_wheel_transform_matrix = front_right_wheel_transform_matrix
         self.rear_left_wheel_transform_matrix = rear_left_wheel_transform_matrix
         self.rear_right_wheel_transform_matrix = rear_right_wheel_transform_matrix
+
+        self.front_left_suspension_transform_matrix = front_left_suspension_transform_matrix
+        self.front_right_suspension_transform_matrix = front_right_suspension_transform_matrix
+        self.rear_left_suspension_transform_matrix = rear_left_suspension_transform_matrix
+        self.rear_right_suspension_transform_matrix = rear_right_suspension_transform_matrix
 
     @property
     def car_center_position(self):
@@ -97,7 +117,7 @@ class GhostFrame:
     @property
     def direction(self):
         """:return: The 3D unit vector representing where the car is going."""
-        return [self.car_center_transform_matrix[ROTATION_MATRIX_0_2], self.car_center_transform_matrix[ROTATION_MATRIX_1_2], self.car_center_transform_matrix[ROTATION_MATRIX_2_2]]
+        return look_vector_of(self.car_center_transform_matrix)
 
 
 class GhostFrameFinder:
@@ -236,13 +256,17 @@ class _GhostParser4:
             rear_left_wheel_transform_matrix = unpack_4x4_matrix(reader)
             rear_right_wheel_transform_matrix = unpack_4x4_matrix(reader)
 
-            unknown0_transform_matrix = unpack_4x4_matrix(reader)
-            unknown1_transform_matrix = unpack_4x4_matrix(reader)
-            unknown2_transform_matrix = unpack_4x4_matrix(reader)
-            unknown3_transform_matrix = unpack_4x4_matrix(reader)
+            front_left_suspension_transform_matrix = unpack_4x4_matrix(reader)
+            front_right_suspension_transform_matrix = unpack_4x4_matrix(reader)
+            rear_left_suspension_transform_matrix = unpack_4x4_matrix(reader)
+            rear_right_suspension_transform_matrix = unpack_4x4_matrix(reader)
 
             frames.append(
-                GhostFrame(car_center_transform_matrix, front_left_wheel_transform_matrix, front_right_wheel_transform_matrix, rear_left_wheel_transform_matrix, rear_right_wheel_transform_matrix))
+                GhostFrame(car_center_transform_matrix,
+                           front_left_wheel_transform_matrix, front_right_wheel_transform_matrix,
+                           rear_left_wheel_transform_matrix, rear_right_wheel_transform_matrix,
+                           front_left_suspension_transform_matrix, front_right_suspension_transform_matrix,
+                           rear_left_suspension_transform_matrix, rear_right_suspension_transform_matrix))
 
         return Ghost(self.driver_name, self.track_id, self.track_configuration_id, self.car_id, self.lap_time_ms, frames)
 

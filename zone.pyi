@@ -16,6 +16,9 @@ def minus_component_wise(a: VectorN, b: VectorN) -> VectorN: ...
 
 Matrix4x4 = list[float]
 
+def up_vector_of(transform_matrix: Matrix4x4) -> Vector3: ...
+
+def look_vector_of(transform_matrix: Matrix4x4) -> Vector3: ...
 
 class GhostFrame:
     car_center_transform_matrix: Matrix4x4
@@ -23,9 +26,14 @@ class GhostFrame:
     front_right_wheel_transform_matrix: Matrix4x4
     rear_left_wheel_transform_matrix: Matrix4x4
     rear_right_wheel_transform_matrix: Matrix4x4
+    front_left_suspension_transform_matrix: Matrix4x4
+    front_right_suspension_transform_matrix: Matrix4x4
+    rear_left_suspension_transform_matrix: Matrix4x4
+    rear_right_suspension_transform_matrix: Matrix4x4
 
     def __init__(self, car_center_transform_matrix: Matrix4x4, front_left_wheel_transform_matrix: Matrix4x4, front_right_wheel_transform_matrix: Matrix4x4,
-                 rear_left_wheel_transform_matrix: Matrix4x4, rear_right_wheel_transform_matrix: Matrix4x4) -> None: ...
+                 rear_left_wheel_transform_matrix: Matrix4x4, rear_right_wheel_transform_matrix: Matrix4x4, front_left_suspension_transform_matrix: Matrix4x4,
+                 front_right_suspension_transform_matrix: Matrix4x4, rear_left_suspension_transform_matrix: Matrix4x4, rear_right_suspension_transform_matrix: Matrix4x4) -> None: ...
 
     @property
     def car_center_position(self) -> Vector3: ...
