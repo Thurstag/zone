@@ -34,6 +34,8 @@ ROTATION_MATRIX_2_0 = 2
 ROTATION_MATRIX_2_1 = 6
 ROTATION_MATRIX_2_2 = 10
 
+def position_of(transform_matrix):
+    return [transform_matrix[X_COORDINATE], transform_matrix[Y_COORDINATE], transform_matrix[Z_COORDINATE]]
 
 def up_vector_of(transform_matrix):
     return [transform_matrix[ROTATION_MATRIX_0_1], transform_matrix[ROTATION_MATRIX_1_1], transform_matrix[ROTATION_MATRIX_2_1]]
@@ -66,10 +68,10 @@ class GhostFrame:
     - ``front_right_wheel_transform_matrix``: Matrix containing information about the front right wheel.
     - ``rear_left_wheel_transform_matrix``: Matrix containing information about the rear left wheel.
     - ``rear_right_wheel_transform_matrix``: Matrix containing information about the rear right wheel.
-    - ``front_left_suspension_transform_matrix`` Matrix containing information about the front left suspension
-    - ``front_right_suspension_transform_matrix`` Matrix containing information about the front right suspension
-    - ``rear_left_suspension_transform_matrix`` Matrix containing information about the rear left suspension
-    - ``rear_right_suspension_transform_matrix`` Matrix containing information about the rear right suspension
+    - ``front_left_suspension_transform_matrix``: Matrix containing information about the front left suspension.
+    - ``front_right_suspension_transform_matrix``: Matrix containing information about the front right suspension.
+    - ``rear_left_suspension_transform_matrix``: Matrix containing information about the rear left suspension.
+    - ``rear_right_suspension_transform_matrix``: Matrix containing information about the rear right suspension.
     """
 
     def __init__(self, car_center_transform_matrix,
@@ -92,27 +94,27 @@ class GhostFrame:
     @property
     def car_center_position(self):
         """:return: The position of the car's center."""
-        return [self.car_center_transform_matrix[X_COORDINATE], self.car_center_transform_matrix[Y_COORDINATE], self.car_center_transform_matrix[Z_COORDINATE]]
+        return position_of(self.car_center_transform_matrix)
 
     @property
     def front_left_wheel_position(self):
         """:return: The position of the car's front left wheel."""
-        return [self.front_left_wheel_transform_matrix[X_COORDINATE], self.front_left_wheel_transform_matrix[Y_COORDINATE], self.front_left_wheel_transform_matrix[Z_COORDINATE]]
+        return position_of(self.front_left_wheel_transform_matrix)
 
     @property
     def front_right_wheel_position(self):
         """:return: The position of the car's front right wheel."""
-        return [self.front_right_wheel_transform_matrix[X_COORDINATE], self.front_right_wheel_transform_matrix[Y_COORDINATE], self.front_right_wheel_transform_matrix[Z_COORDINATE]]
+        return position_of(self.front_right_wheel_transform_matrix)
 
     @property
     def rear_left_wheel_position(self):
         """:return: The position of the car's rear left wheel."""
-        return [self.rear_left_wheel_transform_matrix[X_COORDINATE], self.rear_left_wheel_transform_matrix[Y_COORDINATE], self.rear_left_wheel_transform_matrix[Z_COORDINATE]]
+        return position_of(self.rear_left_wheel_transform_matrix)
 
     @property
     def rear_right_wheel_position(self):
         """:return: The position of the car's rear right wheel."""
-        return [self.rear_right_wheel_transform_matrix[X_COORDINATE], self.rear_right_wheel_transform_matrix[Y_COORDINATE], self.rear_right_wheel_transform_matrix[Z_COORDINATE]]
+        return position_of(self.rear_right_wheel_transform_matrix)
 
     @property
     def direction(self):
