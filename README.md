@@ -20,9 +20,21 @@ if __name__ == '__main__':
         print(f"Car: {ghost.car_id}")
         print(f"Lap time: {ghost.lap_time_ms}ms")
         print(f"Frames count: {len(ghost.frames)}, frame time: {ghost.frame_time_ms}ms")
-        print(f"Frame 0:")
+        print("Frame 0:")
         print(f"\tcenter: {ghost.frames[0].car_center_position}")
         print(f"\tdirection: {ghost.frames[0].direction}")
+        if ghost.metadata is not None:
+            print("Metadata:")
+            print(f"\tskin: {ghost.metadata.car_skin_id}")
+            print(f"\ttyres (short): {ghost.metadata.car_tyres_short_name}")
+            print(f"\ttyres (full): {ghost.metadata.car_tyres_full_name}")
+
+        if ghost.car_telemetry is not None:
+            print(f"Telemetry frames count: {len(ghost.car_telemetry.frames)}")
+            print("Telemetry frame 0:")
+            print(f"\tthrottle: {ghost.car_telemetry.frames[0].throttle}")
+            print(f"\tbrake: {ghost.car_telemetry.frames[0].brake}")
+            print(f"\tgear: {ghost.car_telemetry.frames[0].gear_index} ({ghost.car_telemetry.frames[0].gear_name})")
 ```
 
 ```
@@ -34,6 +46,15 @@ Frames count: 2076, frame time: 129.00722891566264ms
 Frame 0:
 	center: [-2179.383544921875, 4.336601734161377, 27.93623161315918]
 	direction: [0.8466788530349731, -0.014078023843467236, -0.5319179892539978]
+Metadata:
+	skin: 00_soul_red_metallic
+	tyres (short): SM
+	tyres (full): Semislicks (SM)
+Telemetry frames count: 3583
+Telemetry frame 0:
+	throttle: 63
+	brake: 0
+	gear: 4 (3)
 ```
 
 ## `.ghost` format

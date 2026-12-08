@@ -62,6 +62,28 @@ TrackConfigurationId = str
 CarId = str
 LapTimeMs = int
 
+class CspCarTelemetryFrame:
+    timestamp: int
+    throttle: int
+    brake: int
+    gear_index: int
+
+    def __init__(self, timestamp: int, throttle: int, brake: int, gear_index: int) -> None: ...
+
+    @property
+    def gear_name(self) -> str: ...
+
+class CspCarTelemetry:
+    frames: list[CspCarTelemetryFrame]
+
+    def __init__(self, frames: list[CspCarTelemetryFrame]) -> None: ...
+
+class CspMetadata:
+    car_skin_id: str
+    car_tyres_short_name: str
+    car_tyres_full_name: str
+
+    def __init__(self, car_skin_id: str, car_tyres_short_name: str, car_tyres_full_name: str) -> None: ...
 
 class GhostFrameFinder:
     _frames: list[GhostFrame]
@@ -80,10 +102,12 @@ class Ghost:
     car_id: CarId
     lap_time_ms: LapTimeMs
     frames: list[GhostFrame]
+    metadata: CspMetadata | None
+    car_telemetry: CspCarTelemetry | None
 
     _car_center_distance_from_start_by_frame: list[float]
 
-    def __init__(self, driver_name: DriverName, track_id: TrackId, track_configuration_id: TrackConfigurationId, car_id: CarId, lap_time_ms: LapTimeMs, frames: list[GhostFrame]) -> None: ...
+    def __init__(self, driver_name: DriverName, track_id: TrackId, track_configuration_id: TrackConfigurationId, car_id: CarId, lap_time_ms: LapTimeMs, frames: list[GhostFrame], metadata: CspMetadata | None, car_telemetry: CspCarTelemetry | None) -> None: ...
 
     @property
     def frame_time_ms(self) -> float: ...
@@ -95,12 +119,37 @@ class Ghost:
 
 def unpack_unsigned_int(reader: BufferedIOBase) -> int: ...
 
+def unpack_byte(reader: BufferedIOBase) -> int | None: ...
 
 def unpack_string(reader: BufferedIOBase) -> str: ...
 
 
 def unpack_4x4_matrix(reader: BufferedIOBase) -> Matrix4x4: ...
 
+class BufferedIOBaseScanner:
+    def __init__(self, reader: BufferedIOBase) -> None: ...
+
+    def _read_one(self) -> int | None: ...
+
+    def function(self, *expected_bytes: int) -> bool: ...
+
+def unpack_csp_data_block_4(reader) -> CspMetadata: ...
+
+def unpack_csp_data_block_2(reader) -> list[CspCarTelemetryFrame]: ...
+
+class _GhostParser5:
+    driver_name: DriverName
+    track_id: TrackId
+    track_configuration_id: TrackConfigurationId
+    car_id: CarId
+    lap_time_ms: LapTimeMs
+    frames: list[GhostFrame]
+
+    _reader: BufferedIOBase
+
+    def __init__(self, reader: BufferedIOBase, driver_name: DriverName, track_id: TrackId, track_configuration_id: TrackConfigurationId, car_id: CarId, lap_time_ms: LapTimeMs, frames: list[GhostFrame]) -> None: ...
+
+    def parse(self) -> Ghost: ...
 
 class _GhostParser4:
     driver_name: DriverName
@@ -113,7 +162,7 @@ class _GhostParser4:
 
     def __init__(self, reader: BufferedIOBase, driver_name: DriverName, track_id: TrackId, track_configuration_id: TrackConfigurationId, car_id: CarId, lap_time_ms: LapTimeMs) -> None: ...
 
-    def parse(self) -> Ghost: ...
+    def parse(self) -> tuple[list[GhostFrame], _GhostParser5]: ...
 
 
 class _GhostParser3:

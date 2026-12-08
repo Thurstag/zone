@@ -2,6 +2,8 @@
 # Licensed under Apache License 2.0 or any later version
 # Refer to the LICENSE file included.
 
+import io
+import zlib
 import struct
 from math import sqrt
 
@@ -121,6 +123,54 @@ class GhostFrame:
         """:return: The 3D unit vector representing where the car is going."""
         return look_vector_of(self.car_center_transform_matrix)
 
+class CspCarTelemetryFrame:
+    """Object containing information about the car's telemetry at a moment during the lap in the .ghost file.
+
+    Attributes:
+
+    - ``throttle``: How much the throttle is pressed, between 0 and 255.
+    - ``brake``: How much the brake is pressed, between 0 and 255.
+    - ``gear_index``: The index of the gear (0=Reverse, 1=Neutral, 2=1st, 3=2nd, ...).
+    """
+    def __init__(self, timestamp, throttle, brake, gear_index):
+        self.timestamp = timestamp
+        self.throttle = throttle
+        self.brake = brake
+        self.gear_index = gear_index
+
+    @property
+    def gear_name(self):
+        """:return: 'R' if the gear is reverse, 'N' if the gear is neutral or the gear (from 1)"""
+        if self.gear_index == 0:
+            return "R"
+        elif self.gear_index == 1:
+            return "N"
+        else:
+            return self.gear_index - 1
+
+class CspCarTelemetry:
+    """Object containing car telemetry information stored by CSP
+
+    Attributes:
+
+    - ``frames``: A list of recorded moments during the lap.
+    """
+    def __init__(self, frames):
+        self.frames = frames
+
+class CspMetadata:
+    """Object containing metadata stored by CSP
+
+    Attributes:
+
+    - ``car_skin_id``: The identifier of the car's skin.
+    - ``car_tyres_short_name``: The short name of the car's tyres.
+    - ``car_tyres_full_name``: The full name of the car's tyres.
+    """
+    def __init__(self, car_skin_id, car_tyres_short_name, car_tyres_full_name):
+        self.car_skin_id = car_skin_id
+        self.car_tyres_short_name = car_tyres_short_name
+        self.car_tyres_full_name = car_tyres_full_name
 
 class GhostFrameFinder:
     """Object exposing methods to find a frame based on some information."""
@@ -178,14 +228,18 @@ class Ghost:
     - ``car_id``: The car's identifier.
     - ``lap_time_ms``: Lap time in milliseconds.
     - ``frames``: A list of evenly recorded moments during the lap.
+    - ``metadata``: The metadata stored by CSP since 0.3.0, None otherwise
+    - ``car_telemetry``: The car telemetry stored by CSP since 0.3.0, None otherwise
     """
-    def __init__(self, driver_name, track_id, track_configuration_id, car_id, lap_time_ms, frames):
+    def __init__(self, driver_name, track_id, track_configuration_id, car_id, lap_time_ms, frames, metadata, car_telemetry):
         self.driver_name = driver_name
         self.track_id = track_id
         self.track_configuration_id = track_configuration_id
         self.car_id = car_id
         self.lap_time_ms = lap_time_ms
         self.frames = frames
+        self.metadata = metadata
+        self.car_telemetry = car_telemetry
 
         self._car_center_distance_from_start_by_frame = []
 
@@ -221,14 +275,139 @@ def unpack_unsigned_int(reader):
     (integer,) = struct.unpack("<I", reader.read(4))
     return integer
 
+def unpack_byte(reader):
+    bytes = reader.read(1)
+    if bytes == b'':
+        return None
 
-def unpack_string(reader):
-    size = unpack_unsigned_int(reader)
+    (byte,) = struct.unpack("B", bytes)
+    return byte
+
+INT32_SIZE = 0
+INT8_SIZE = 1
+
+def unpack_string(reader, size_type=INT32_SIZE):
+    size = unpack_unsigned_int(reader) if size_type == INT32_SIZE else unpack_byte(reader)
     return reader.read(size).decode(encoding="utf-8", errors="replace")
 
 
 def unpack_4x4_matrix(reader):
     return struct.unpack("<16f", reader.read(16 * 4))
+
+class BufferedIOBaseScanner:
+    def __init__(self, reader):
+        self._reader = reader
+        self._first_byte_to_read = None
+
+    def _read_one(self):
+        first_byte = self._first_byte_to_read
+        if first_byte is not None:
+            self._first_byte_to_read = None
+            return first_byte
+
+        return unpack_byte(self._reader)
+
+    def find(self, *expected_bytes):
+        while True:
+            for i, expected_byte in enumerate(expected_bytes):
+                byte = self._read_one()
+
+                if byte is None:
+                    return False
+
+                if byte != expected_byte:
+                    # Keep the last different byte because it can be the start of the expected sequence
+                    if i != 0:
+                        self._first_byte_to_read = bytes
+                    else:
+                        self._first_byte_to_read = None
+                    break
+
+                if i == len(expected_bytes) - 1:
+                    return True
+
+def unpack_csp_data_block_4(reader):
+    unknown = reader.read(5)
+    car_id = unpack_string(reader, INT8_SIZE)
+    car_skin_id = unpack_string(reader, INT8_SIZE)
+    driver_name = unpack_string(reader, INT8_SIZE)
+    car_tyres_short_name = unpack_string(reader, INT8_SIZE)
+    car_tyres_full_name = unpack_string(reader, INT8_SIZE)
+
+    return CspMetadata(car_skin_id, car_tyres_short_name, car_tyres_full_name)
+
+def unpack_csp_data_block_2(reader):
+    compressed_size = unpack_unsigned_int(reader)
+    uncompressed_size = unpack_unsigned_int(reader)
+
+    compressed = reader.read(compressed_size)
+    uncompressed = zlib.decompress(
+        compressed,
+        # Skip the header because there is none
+        -15
+    )
+
+    if len(uncompressed) != uncompressed_size:
+        return []
+
+    uncompressed_reader = io.BytesIO(uncompressed)
+
+    frames = []
+    previous_frame = None
+
+    while uncompressed_reader.tell() < uncompressed_size:
+        timestamp = unpack_unsigned_int(uncompressed_reader)
+        throttle = unpack_byte(uncompressed_reader)
+        brake = unpack_byte(uncompressed_reader)
+        gear_index = unpack_byte(uncompressed_reader)
+        padding = unpack_byte(uncompressed_reader)
+
+        frame = CspCarTelemetryFrame(timestamp, throttle, brake, gear_index)
+
+        # Skip frames without timestamp and the first ones containing the same timestamp
+        if previous_frame is not None and timestamp != 0 and timestamp != previous_frame.timestamp:
+            if len(frames) == 0:
+                frames.append(previous_frame)
+
+            frames.append(frame)
+
+        previous_frame = frame
+
+    return frames
+
+class _GhostParser5:
+    def __init__(self, reader, driver_name, track_id, track_configuration_id, car_id, lap_time_ms, frames):
+        self._reader = reader
+        self.driver_name = driver_name
+        self.track_id = track_id
+        self.track_configuration_id = track_configuration_id
+        self.car_id = car_id
+        self.lap_time_ms = lap_time_ms
+        self.frames = frames
+
+    def parse(self):
+        """Parse the CSP data blocks.
+
+        :return: All the parsed information.
+        """
+        reader = self._reader
+        self._reader = None
+
+        metadata = None
+        car_telemetry = None
+
+        # Search CSP data blocks starting with "0x00 0x01 0x02 0x03 . c s p _ e x t"
+        while BufferedIOBaseScanner(reader).find(0x00, 0x01, 0x02, 0x03, 0x2e, 0x63, 0x73, 0x70, 0x5f, 0x65, 0x78, 0x74):
+            id = unpack_byte(reader)
+
+            if id == 0x04:
+                metadata = unpack_csp_data_block_4(reader)
+            elif id == 0x02:
+                frames = unpack_csp_data_block_2(reader)
+                if len(frames) > 0:
+                    car_telemetry = CspCarTelemetry(frames)
+
+        return Ghost(self.driver_name, self.track_id, self.track_configuration_id, self.car_id, self.lap_time_ms, self.frames, metadata, car_telemetry)
 
 
 class _GhostParser4:
@@ -243,7 +422,7 @@ class _GhostParser4:
     def parse(self):
         """Parse the frames.
 
-        :return: All the parsed information.
+        :return: The frames and the parser to continue parsing.
         """
         reader = self._reader
         self._reader = None
@@ -270,7 +449,7 @@ class _GhostParser4:
                            front_left_suspension_transform_matrix, front_right_suspension_transform_matrix,
                            rear_left_suspension_transform_matrix, rear_right_suspension_transform_matrix))
 
-        return Ghost(self.driver_name, self.track_id, self.track_configuration_id, self.car_id, self.lap_time_ms, frames)
+        return frames, _GhostParser5(reader, self.driver_name, self.track_id, self.track_configuration_id, self.car_id, self.lap_time_ms, frames)
 
 
 class _GhostParser3:
@@ -381,4 +560,4 @@ def parse(reader):
     :param reader: Reader containing a .ghost file's data.
     :return: The parsed information stored in the reader.
     """
-    return GhostParser(reader).parse()[1].parse()[1].parse()[1].parse()[1].parse()[1].parse()
+    return GhostParser(reader).parse()[1].parse()[1].parse()[1].parse()[1].parse()[1].parse()[1].parse()
