@@ -2,7 +2,12 @@
     <img src=".github/images/logo.png" style="display: block; margin: auto" alt="Zone">
 </p>
 
-A single file library parsing `.ghost` files of Assetto Corsa. `zone.py` is compatible with Python 3.3.5 (used by Assetto Corsa).
+A single file library parsing `.ghost` files of Assetto Corsa.
+
+`zone.py` is compatible with Python 3.3.5 (used by Assetto Corsa).
+
+`zone.lua` is compatible with Lua 5.2.
+`zone.bit = bit` will make it compatible with the interpreter used by Custom Shaders Patch.
 
 ## Usage
 
@@ -55,6 +60,66 @@ Telemetry frame 0:
 	throttle: 63
 	brake: 0
 	gear: 4 (3)
+```
+
+### Lua
+
+```Lua
+require "zone"
+
+local function vector3_to_string(vector) return "[" .. string.format("%f", vector[1]) .. ", " .. string.format("%f", vector[2]) .. ", " .. string.format("%f", vector[3]) .. "]" end
+
+local file = io.open("ghosts/ks_mazda_mx5_nd_SM_267690.ghost", "rb")
+if file == nil then error("file not found") end
+
+local ok, ghost = pcall(zone.parse, file)
+file:close()
+
+if not ok then error(ghost) end
+
+print("Driver: " .. ghost.driver_name)
+print("Track: " .. ghost.track_id .. "/" .. ghost.track_configuration_id)
+print("Car: " .. ghost.car_id)
+print("Lap time: " .. ghost.lap_time_ms .. "ms")
+print("Frames count: " .. #ghost.frames .. ", frame time: " .. string.format("%f", ghost.frame_time_ms) .. "ms")
+print("Frame 1:")
+print("\tcenter: " .. vector3_to_string(ghost.frames[1].car_center_position))
+print("\tdirection: " .. vector3_to_string(ghost.frames[1].direction))
+
+if ghost.metadata ~= nil then
+    print("Metadata:")
+    print("\tskin: " .. ghost.metadata.car_skin_id)
+    print("\ttyres (short): " .. ghost.metadata.car_tyres_short_name)
+    print("\ttyres (full): " .. ghost.metadata.car_tyres_full_name)
+end
+
+if ghost.car_telemetry ~= nil then
+    print("Telemetry frames count: " .. #ghost.car_telemetry.frames)
+    print("Telemetry frame 1:")
+    print("\tthrottle: " .. ghost.car_telemetry.frames[1].throttle)
+    print("\tbrake: " .. ghost.car_telemetry.frames[1].brake)
+    print("\tgear_index: " .. ghost.car_telemetry.frames[1].gear_index)
+end
+```
+
+```
+Driver: Thurst
+Track: ek_myogi/downhill_real
+Car: ks_mazda_mx5_nd
+Lap time: 267690ms
+Frames count: 2076, frame time: 129.007229ms
+Frame 1:
+	center: [-2179.383545, 4.336602, 27.936232]
+	direction: [0.846679, -0.014078, -0.531918]
+Metadata:
+	skin: 00_soul_red_metallic
+	tyres (short): SM
+	tyres (full): Semislicks (SM)
+Telemetry frames count: 3583
+Telemetry frame 1:
+	throttle: 63
+	brake: 0
+	gear_index: 4
 ```
 
 ## `.ghost` format
